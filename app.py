@@ -100,8 +100,60 @@ p3, p4, p5 = preds[best_reg]
 final_avg = (R1 + R2 + p3 + p4 + p5) / 5
 
 st.set_page_config(page_title="ML Score Predictor", page_icon="📊", layout="wide")
-st.title("📊 ML Score Predictor")
-st.subheader(NAME)
+
+dark = st.toggle("🌙 Dark mode", value=True)
+BG, CARD, TEXT, MUTED, BORDER = (
+    ("#0f1220", "#1a1f33", "#f1f3fb", "#a7adc6", "#2d3450") if dark
+    else ("#f6f7fc", "#ffffff", "#1c2033", "#5b6178", "#dfe3f0"))
+ACCENT, ACCENT2 = ("#8b9cff", "#ff8fb1") if dark else ("#4f5bd5", "#d6336c")
+SERIES = [ACCENT, ACCENT2, "#2fb8a0", "#e8a23a"]
+
+st.markdown(f"""<style>
+.stApp {{ background: {BG}; color: {TEXT}; }}
+header[data-testid="stHeader"] {{ background: {BG}; }}
+.stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp li, .stApp label {{ color: {TEXT}; }}
+[data-testid="stCaptionContainer"] p {{ color: {MUTED}; }}
+[data-testid="stMetric"] {{ background: {CARD}; border: 1px solid {BORDER};
+    border-top: 4px solid {ACCENT}; border-radius: 14px; padding: 14px 18px; }}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] div {{ color: {TEXT}; }}
+.hero {{ background: linear-gradient(120deg, #4f5bd5, #b0327a); border-radius: 18px;
+    padding: 26px 30px; margin-bottom: 18px; }}
+.stApp .hero h1, .stApp .hero p {{ color: #ffffff; margin: 0; padding: 0; }}
+[data-testid="stTable"] table {{ background: {CARD}; color: {TEXT}; }}
+[data-testid="stTable"] th, [data-testid="stTable"] td {{ color: {TEXT}; border-color: {BORDER}; }}
+[data-testid="stNumberInput"] input, [data-testid="stNumberInput"] button {{
+    background: {CARD}; color: {TEXT}; }}
+.stDownloadButton button {{ background: {CARD}; color: {TEXT}; border: 1px solid {BORDER}; }}
+</style>""", unsafe_allow_html=True)
+
+
+def themed_axes(figsize):
+    fig, ax = plt.subplots(figsize=figsize)
+    fig.patch.set_facecolor(CARD)
+    ax.set_facecolor(CARD)
+    ax.tick_params(colors=TEXT)
+    ax.xaxis.label.set_color(TEXT)
+    ax.yaxis.label.set_color(TEXT)
+    for side, spine in ax.spines.items():
+        spine.set_visible(side in ("left", "bottom"))
+        spine.set_color(BORDER)
+    return fig, ax
+
+
+def show(fig):
+    st.pyplot(fig)
+    plt.close(fig)
+
+
+def bar_chart(data):
+    fig, ax = themed_axes((9, 3.5))
+    data.plot.bar(ax=ax, color=SERIES[:data.shape[1]], rot=0, width=0.75)
+    ax.set_xlabel("")
+    ax.legend(loc="upper left", bbox_to_anchor=(1, 1), frameon=False, labelcolor=TEXT)
+    show(fig)
+
+st.markdown(f'<div class="hero"><h1>📊 ML Score Predictor</h1><p>{NAME}</p></div>',
+            unsafe_allow_html=True)
 st.warning("Models are trained on a **synthetic dataset**. The metrics describe that "
            "data only and do not guarantee real-world accuracy.")
 
@@ -124,40 +176,40 @@ st.caption(f"Scores from {best_reg}, selected by lowest 5-fold CV error. "
            f"{best_clf} (best CV F1) classifies me as: {cats[best_clf]}.")
 
 st.subheader("Score trend")
-fig, ax = plt.subplots(figsize=(9, 3.5))
-ax.plot([1, 2], [R1, R2], "o-", label="Actual")
-ax.plot([2, 3, 4, 5], [R2, p3, p4, p5], "o--", label="Predicted")
+fig, ax = themed_axes((9, 3.5))
+ax.plot([1, 2], [R1, R2], "o-", color=ACCENT, linewidth=2.5, label="Actual")
+ax.plot([2, 3, 4, 5], [R2, p3, p4, p5], "o--", color=ACCENT2, linewidth=2.5, label="Predicted")
 for x, y in enumerate([R1, R2, p3, p4, p5], 1):
-    ax.annotate(f"{y:.0f}", (x, y), xytext=(0, 8), textcoords="offset points", ha="center")
+    ax.annotate(f"{y:.0f}", (x, y), xytext=(0, 8), textcoords="offset points", ha="center", color=TEXT)
 ax.set_xticks(range(1, 6))
 ax.set_xlabel("Round")
 ax.set_ylabel("Score")
 ax.margins(y=0.2)
-ax.legend()
-st.pyplot(fig)
+ax.legend(frameon=False, labelcolor=TEXT)
+show(fig)
 
 tab1, tab2, tab3, tab4 = st.tabs(["Regression", "Classification", "What-if simulator", "Data & method"])
 
 with tab1:
     st.subheader("Test-set comparison (average over Rounds 3–5)")
-    st.dataframe(reg.style.format("{:.3f}"))
+    st.table(reg.style.format("{:.3f}"))
     st.markdown("**Error by model (lower is better)**")
-    st.bar_chart(reg[["MAE", "RMSE"]], stack=False)
+    bar_chart(reg[["MAE", "RMSE"]])
     st.markdown("**R² (higher is better)**")
-    st.bar_chart(reg[["R²"]])
+    bar_chart(reg[["R²"]])
     st.markdown("**My predicted scores by model**")
-    st.dataframe(pd.DataFrame(preds, index=TARGETS).T.style.format("{:.1f}"))
+    st.table(pd.DataFrame(preds, index=TARGETS).T.style.format("{:.1f}"))
 
 with tab2:
     st.subheader("Test-set comparison (precision, recall, F1 are macro averages)")
-    st.dataframe(clf.style.format("{:.3f}"))
-    st.bar_chart(clf[["Accuracy", "Precision", "Recall", "F1"]], stack=False)
+    st.table(clf.style.format("{:.3f}"))
+    bar_chart(clf[["Accuracy", "Precision", "Recall", "F1"]])
     st.markdown("**Predicted category for me:** " + ", ".join(f"{k}: {v}" for k, v in cats.items()))
     st.subheader("Confusion matrices (rows = actual, columns = predicted)")
     cols = st.columns(2)
     for i, (name, cm) in enumerate(cms.items()):
         cols[i % 2].markdown(f"**{name}**")
-        cols[i % 2].dataframe(pd.DataFrame(cm, index=LABELS, columns=LABELS))
+        cols[i % 2].table(pd.DataFrame(cm, index=LABELS, columns=LABELS))
 
 with tab3:
     st.info("Plain arithmetic on scores you type in. No ML is used here.")
@@ -185,6 +237,6 @@ with tab4:
   Rounds 3, 4 and 5 are simulated alike, so differences between them are mostly noise.
 """)
     st.markdown("**Category counts**")
-    st.dataframe(df["Category"].value_counts())
+    st.table(df["Category"].value_counts())
     st.download_button("Download synthetic dataset", df.to_csv(index=False),
                        "synthetic_scores.csv", "text/csv")
