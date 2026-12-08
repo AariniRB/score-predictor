@@ -16,6 +16,7 @@ from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 NAME, R1, R2 = "Aarini Rai Baranwal", 10, -50
 MIN_SCORE, MAX_SCORE = -100, 100
 SEED = 42
+MY_R3_ESTIMATE = 90  # personal estimate, not produced by any model
 FEATURES = ["R1", "R2", "Mean_R1_R2", "Change_R1_R2"]
 TARGETS = ["R3", "R4", "R5"]
 LABELS = ["Low", "Average", "High"]
@@ -109,9 +110,12 @@ c[0].metric("Round 1", R1)
 c[1].metric("Round 2", R2)
 c[2].metric("Current average", f"{(R1 + R2) / 2:.1f}")
 
-st.header("My ML predictions")
+st.header("My Round 3 prediction")
+st.metric("My own estimate (not ML)", MY_R3_ESTIMATE)
+
+st.header("ML predictions")
 c = st.columns(5)
-c[0].metric("Round 3 (my prediction)", f"{p3:.1f}")
+c[0].metric("Round 3 (ML)", f"{p3:.1f}")
 c[1].metric("Round 4", f"{p4:.1f}")
 c[2].metric("Round 5", f"{p5:.1f}")
 c[3].metric("Final average", f"{final_avg:.1f}")
