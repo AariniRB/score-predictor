@@ -17,7 +17,7 @@ NAME, R1, R2 = "Aarini Rai Baranwal", 10, -50
 MIN_SCORE, MAX_SCORE = -50, 100   # -50 = round not attempted; 0-100 = performance
 SKIP_SCORE = -50
 SEED = 42
-MY_R3_ESTIMATE = 90  # personal estimate, not produced by any model
+MY_R3_ESTIMATE = 60  # personal estimate, not produced by any model
 FEATURES = ["R1", "R2", "Mean_R1_R2", "Change_R1_R2", "Skipped_R1_R2"]
 TARGETS = ["R3", "R4", "R5"]
 LABELS = ["Low", "Average", "High"]
