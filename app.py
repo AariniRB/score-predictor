@@ -14,10 +14,11 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 NAME, R1, R2 = "Aarini Rai Baranwal", 10, -50
-MIN_SCORE, MAX_SCORE = -100, 100
+MIN_SCORE, MAX_SCORE = -50, 100   # -50 = round not attempted; 0-100 = performance
+SKIP_SCORE = -50
 SEED = 42
-MY_R3_ESTIMATE = 60  # personal estimate, not produced by any model
-FEATURES = ["R1", "R2", "Mean_R1_R2", "Change_R1_R2"]
+MY_R3_ESTIMATE = 90  # personal estimate, not produced by any model
+FEATURES = ["R1", "R2", "Mean_R1_R2", "Change_R1_R2", "Skipped_R1_R2"]
 TARGETS = ["R3", "R4", "R5"]
 LABELS = ["Low", "Average", "High"]
 
@@ -29,15 +30,19 @@ def category(avg):
 def add_features(df):
     df["Mean_R1_R2"] = (df["R1"] + df["R2"]) / 2
     df["Change_R1_R2"] = df["R2"] - df["R1"]
+    df["Skipped_R1_R2"] = (df["R1"] == SKIP_SCORE).astype(int) + (df["R2"] == SKIP_SCORE).astype(int)
     return df
 
 
 def make_data(n=2000):
-    """SYNTHETIC students: a hidden ability plus independent noise per round."""
+    """SYNTHETIC students. Hidden ability + noise gives a 0-100 performance score;
+    each student also has a chance of not attempting a round, which scores -50."""
     rng = np.random.default_rng(SEED)
-    ability = rng.normal(40, 35, n)
-    scores = ability[:, None] + rng.normal(0, 22, (n, 5))
-    scores = np.clip(np.round(scores), MIN_SCORE, MAX_SCORE)
+    ability = rng.normal(60, 20, n)
+    perf = np.clip(np.round(ability[:, None] + rng.normal(0, 15, (n, 5))), 0, 100)
+    skip_prob = rng.beta(1, 8, n)                       # per-student habit of skipping
+    skipped = rng.random((n, 5)) < skip_prob[:, None]
+    scores = np.where(skipped, SKIP_SCORE, perf)
     df = pd.DataFrame(scores, columns=["R1", "R2", "R3", "R4", "R5"])
     df["Category"] = [category(a) for a in scores.mean(axis=1)]
     return add_features(df)
@@ -225,10 +230,11 @@ with tab3:
 
 with tab4:
     st.markdown(f"""
+- **Scoring rule:** 0 to 100 based on performance, or **-50 for not attempting** a round.
 - **Data:** {len(df):,} synthetic students (seed {SEED}). Each has a hidden ability
-  (mean 40, SD 35); each round is ability plus random noise (SD 22), rounded and
-  limited to {MIN_SCORE} to {MAX_SCORE}.
-- **Features:** Round 1, Round 2, their mean, and the change between them.
+  (mean 60, SD 20); each round's performance is ability plus noise (SD 15), limited to
+  0-100. Each student also has a random chance of skipping a round, which scores -50.
+- **Features:** Round 1, Round 2, their mean, the change between them, and how many of the two were skipped.
 - **Targets:** Rounds 3, 4 and 5 (regression); category of the five-round average (classification).
 - **Split:** {n_train:,} training and {n_test:,} test students, stratified by category.
 - **Model selection:** 5-fold cross-validation on the training set only.
